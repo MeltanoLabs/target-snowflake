@@ -190,7 +190,7 @@ def test_arrow_batch_with_slash_in_stream_name(tmp_path: Path, monkeypatch: pyte
     )
     batch_path = tmp_path / "orders.arrow"
     write_ipc_file(pa.table({"id": [1]}), batch_path)
-    loaded_files = []
+    loaded_files: list[Path] = []
 
     def load_from_stage(*, files: list[str], **kwargs: object) -> int:
         assert kwargs["file_type"] == "PARQUET"
