@@ -459,8 +459,7 @@ class SnowflakeConnector(SQLConnector):
             return True
         schema_names = self.inspector.get_schema_names()
         self.schema_cache = schema_names
-        schema_name = self.format_identifier(schema_name)
-        return schema_name in schema_names
+        return schema_name in schema_names or self.format_identifier(schema_name) in schema_names
 
     # Custom SQL get methods
 
