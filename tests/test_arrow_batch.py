@@ -95,6 +95,34 @@ def test_coerce_arrow_table_passthrough_when_no_problematic_types():
     assert coerced.equals(table)
 
 
+def test_arrow_batch_with_slash_in_stream_name(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    target = TargetSnowflake(
+        config={"account": "test", "user": "test", "password": "test", "database": "test", "schema": "test"},
+    )
+    sink = SnowflakeSink(
+        target,
+        stream_name="sales/orders",
+        schema={"properties": {"id": {"type": "integer"}}},
+        key_properties=[],
+        connector=MagicMock(),
+    )
+    batch_path = tmp_path / "orders.arrow"
+    write_ipc_file(pa.table({"id": [1]}), batch_path)
+    loaded_files: list[Path] = []
+
+    def load_from_stage(*, files: list[str], **kwargs: object) -> int:
+        assert kwargs["file_type"] == "PARQUET"
+        loaded_files.extend(Path(resolve_manifest_path(file)) for file in files)
+        assert pq.read_table(loaded_files[0]).to_pylist() == [{"id": 1}]
+        return 1
+
+    monkeypatch.setattr(sink, "insert_batch_files_via_internal_stage", load_from_stage)
+    sink.process_batch_files(BaseBatchFileEncoding(format="arrow"), [batch_path.as_uri()])
+
+    assert len(loaded_files) == 1
+    assert not loaded_files[0].parent.exists()
+
+
 def test_read_arrow_batch_file_round_trip(tmp_path: Path):
     table = pa.table({"i": pa.array([1, 2, 3])})
     path = tmp_path / "batch.arrow"
@@ -175,31 +203,3 @@ def test_convert_arrow_manifest_to_parquet_cleans_up_source_files(tmp_path: Path
     )
 
     assert not source_path.exists()
-
-
-def test_arrow_batch_with_slash_in_stream_name(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    target = TargetSnowflake(
-        config={"account": "test", "user": "test", "password": "test", "database": "test", "schema": "test"},
-    )
-    sink = SnowflakeSink(
-        target,
-        stream_name="sales/orders",
-        schema={"properties": {"id": {"type": "integer"}}},
-        key_properties=[],
-        connector=MagicMock(),
-    )
-    batch_path = tmp_path / "orders.arrow"
-    write_ipc_file(pa.table({"id": [1]}), batch_path)
-    loaded_files: list[Path] = []
-
-    def load_from_stage(*, files: list[str], **kwargs: object) -> int:
-        assert kwargs["file_type"] == "PARQUET"
-        loaded_files.extend(Path(resolve_manifest_path(file)) for file in files)
-        assert pq.read_table(loaded_files[0]).to_pylist() == [{"id": 1}]
-        return 1
-
-    monkeypatch.setattr(sink, "insert_batch_files_via_internal_stage", load_from_stage)
-    sink.process_batch_files(BaseBatchFileEncoding(format="arrow"), [batch_path.as_uri()])
-
-    assert len(loaded_files) == 1
-    assert not loaded_files[0].parent.exists()
