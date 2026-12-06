@@ -29,7 +29,7 @@ Built with the [Meltano Singer SDK](https://sdk.meltano.com).
 | add_record_metadata | False | 1 | Whether to add metadata columns. |
 | clean_up_batch_files | False | 1 | Whether to remove batch files after processing. |
 | default_target_schema | False | None | The default target database schema name to use for all streams. |
-| hard_delete | False | 0 | Hard delete records. |
+| hard_delete | False | 0 | Delete rows from older table versions on `ACTIVATE_VERSION`. See [Version cleanup and CDC](#version-cleanup-and-cdc). |
 | load_method | False | upsert | Controls how records are written to the destination table. 'append-only' always uses COPY INTO, writing every input record as a new row regardless of key properties, without merging or truncating. 'upsert' (default) uses MERGE INTO, matching on key properties to update existing rows and insert new ones. 'overwrite' truncates the table then uses COPY INTO, replacing all existing rows — faster for initial loads but destructive if run on a populated table. |
 | ingestion_method | False | file_staging | How records are loaded into Snowflake. 'file_staging' (default) stages local batch files and loads them with COPY INTO/MERGE INTO, per `load_method`; this requires a running warehouse. 'snowpipe_streaming' ingests rows directly via the [Snowpipe Streaming](https://docs.snowflake.com/en/user-guide/snowpipe-streaming/data-load-snowpipe-streaming-overview) API, with no warehouse required and billing based on data ingested. Only `load_method: append-only` and key-pair authentication are supported in this mode, and `hard_delete` is not supported. Requires the `snowpipe` extra: `pip install 'meltanolabs-target-snowflake[snowpipe]'` (Python 3.9-3.13 only). `batch_size_rows` has no effect on a streamed stream: the target waits for Snowflake to acknowledge the rows only before it emits a `STATE` message. Snowflake makes acknowledged rows queryable some seconds later, and a row can be loaded twice when the upload of it is retried. |
 | batch_size_rows | False | None | Maximum number of rows in each batch. |
@@ -44,6 +44,19 @@ Built with the [Meltano Singer SDK](https://sdk.meltano.com).
 | use_browser_authentication | False | False | If authentication should be done using SSO (via external browser). See See [SSO browser authentication](https://docs.snowflake.com/en/developer-guide/node-js/nodejs-driver-authenticate#using-single-sign-on-sso-through-a-web-browser). |
 
 A full list of supported settings and capabilities is available by running: `target-snowflake --about`
+
+### Version cleanup and CDC
+
+`hard_delete` controls cleanup of superseded table versions. When a tap sends
+`ACTIVATE_VERSION`, the target deletes rows whose `_SDC_TABLE_VERSION` is older
+than the activated version if `hard_delete` is enabled. By default, the target
+marks those rows with `_SDC_DELETED_AT` instead.
+
+Enable this setting only when the tap's version messages represent a complete
+replacement of the older data. For a CDC stream, this option does not translate
+a per-row delete marker such as `_SDC_LSN_DELETED_AT` into a delete by primary
+key. A version activation can remove older rows even if the current CDC batch
+does not contain a delete marker for them.
 
 ### Initializing a Snowflake Account
 
