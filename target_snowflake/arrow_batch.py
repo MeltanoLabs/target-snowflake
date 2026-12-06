@@ -73,7 +73,7 @@ def coerce_arrow_table(table: pa.Table) -> pa.Table:
     for index, field in enumerate(table.schema):
         new_type: pa.DataType | None = None
 
-        if pa.types.is_decimal32(field.type) or pa.types.is_decimal64(field.type):
+        if pa.types.is_decimal(field.type) and field.type.bit_width in {32, 64}:
             new_type = pa.decimal128(field.type.precision, field.type.scale)
         elif isinstance(field.type, pa.BaseExtensionType):
             new_type = field.type.storage_type

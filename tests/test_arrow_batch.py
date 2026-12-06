@@ -85,7 +85,9 @@ def test_coerce_arrow_table_unwraps_json_fields_of_a_struct():
     ]
 
 
-def test_coerce_arrow_table_passthrough_when_no_problematic_types():
+def test_coerce_arrow_table_passthrough_when_no_problematic_types(monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.delattr(pa.types, "is_decimal32", raising=False)
+    monkeypatch.delattr(pa.types, "is_decimal64", raising=False)
     table = pa.table({"i": pa.array([1, 2]), "s": pa.array(["a", "b"])})
 
     coerced = coerce_arrow_table(table)
