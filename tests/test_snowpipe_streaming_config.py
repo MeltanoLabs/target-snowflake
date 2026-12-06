@@ -234,3 +234,20 @@ def test_create_sink_defaults_to_file_staging_when_not_streaming():
     )
 
     assert type(sink) is SnowflakeSink
+
+
+@pytest.mark.parametrize("sink_class", [SnowflakeSink, SnowpipeStreamingSink])
+def test_setup_preserves_explicit_hyphenated_schema(sink_class, monkeypatch):
+    target = TargetSnowflake(config={**BASE_CONFIG, "default_target_schema": "REPORTING-OPS"})
+    sink = sink_class(target, "orders", {"type": "object", "properties": {}}, [])
+    connector = MagicMock()
+    connector.get_fully_qualified_name.side_effect = lambda **parts: parts["schema_name"]
+    connector.format_identifier.side_effect = str
+    monkeypatch.setattr(sink, "_connector", connector)
+    if isinstance(sink, SnowpipeStreamingSink):
+        monkeypatch.setattr(sink, "_streaming_client", MagicMock())
+
+    sink.setup()
+
+    connector.prepare_schema.assert_called_once_with("REPORTING-OPS")
+    assert connector.prepare_table.call_args.kwargs["full_table_name"] == "REPORTING-OPS"

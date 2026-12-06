@@ -95,10 +95,7 @@ class SnowflakeSink(SQLSink[SnowflakeConnector]):
         Table entities in the target database.
         """
         if self.schema_name:
-            # Needed to conform schema name
-            self.connector.prepare_schema(
-                self.conform_name(self.schema_name, object_type="schema"),
-            )
+            self.connector.prepare_schema(self.schema_name)
 
         self.connector.invalidate_table_cache(self.full_table_name)
 
