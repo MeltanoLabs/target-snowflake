@@ -14,6 +14,7 @@ on:
     branches: [main]
     paths:
     - .github/workflows/test.yml
+    - .pytest.toml
     - target_snowflake/**
     - tests/**
     - uv.lock
@@ -61,14 +62,21 @@ jobs:
         TARGET_SNOWFLAKE_ROLE: ${{secrets.TARGET_SNOWFLAKE_ROLE}}
         TARGET_SNOWFLAKE_SCHEMA: ${{secrets.TARGET_SNOWFLAKE_SCHEMA}}
         PYTHON_VERSION: ${{ matrix.python-version }}
+        FORK_PR: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.fork }}
       run: |
-        uvx --with tox-uv tox -e $PYTHON_VERSION
+        if [ "$FORK_PR" = true ]; then
+          set -- tests --ignore=tests/test_target_snowflake.py
+        fi
+        uvx --with tox-uv tox -e test \
+          -x env.test.base_python_file= \
+          -x "env.test.base_python=$PYTHON_VERSION" -- "$@"
     - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       with:
         name: snowflake-logs-py${{ matrix.python-version }}-${{ matrix.os }}
         path: snowflake.log
 
   snowpipe:
+    if: github.event_name != 'pull_request' || !github.event.pull_request.head.repo.fork
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
