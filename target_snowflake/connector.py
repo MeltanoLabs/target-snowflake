@@ -856,15 +856,17 @@ class SnowflakeConnector(SQLConnector):
             The formatted identifier.
         """
         if self.config.get("normalise_casing", False):
-            # substrings of 2 or more upper-case characters need to be converted to
-            # title-case to play nicely with proceeding `humps.decamelise` call and avoid
-            # bad formatting
-            #
-            # without: "TEST_streamName" -> "TES_T_stream_name"
-            # with: "TEST_streamName" -> "test_stream_name"
-            formatted = re.sub(r"[A-Z]{2,}", lambda match: match.group().lower(), identifier)
-
-            formatted = humps.decamelize(formatted)
+            if self.config.get("normalise_casing_split_acronyms", False):
+                # Split both get|URL and URL|Value before folding case.
+                formatted = re.sub(
+                    r"(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])",
+                    "_",
+                    identifier,
+                ).lower()
+            else:
+                # Keep the legacy treatment of uppercase runs for existing tables.
+                formatted = re.sub(r"[A-Z]{2,}", lambda match: match.group().lower(), identifier)
+                formatted = humps.decamelize(formatted)
 
             # substitute hyphens
             formatted = humps.dekebabize(formatted)

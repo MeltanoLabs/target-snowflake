@@ -176,6 +176,16 @@ class TargetSnowflake(SQLTarget):
             description="Whether to normalise identifiers into snake_case.",
         ),
         th.Property(
+            "normalise_casing_split_acronyms",
+            th.BooleanType,
+            default=False,
+            description=(
+                "With normalise_casing enabled, preserve acronym word boundaries in "
+                "identifiers (getURLValue becomes get_url_value). Enable for new "
+                "destinations or after migrating existing identifiers."
+            ),
+        ),
+        th.Property(
             "use_raw_stream_names",
             th.BooleanType,
             default=False,
