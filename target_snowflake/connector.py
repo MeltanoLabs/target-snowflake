@@ -165,11 +165,7 @@ class SnowflakeConnector(SQLConnector):
             return parsed_columns
 
         requested_columns = {name.casefold() for name in column_names}
-        return {
-            name: column
-            for name, column in parsed_columns.items()
-            if name.casefold() in requested_columns
-        }
+        return {name: column for name, column in parsed_columns.items() if name.casefold() in requested_columns}
 
     @staticmethod
     def _convert_type(sql_type):  # noqa: ANN205, ANN001
