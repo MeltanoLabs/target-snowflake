@@ -329,6 +329,7 @@ def test_stage_load_fills_column_defaults(connectable_connector: SnowflakeConnec
 @pytest.mark.parametrize("warm_cache", [False, True])
 def test_get_table_columns_filters_without_changing_cached_columns(
     connector: SnowflakeConnector,
+    *,
     warm_cache: bool,
 ) -> None:
     """Return a case-insensitive subset while retaining all reflected columns."""
