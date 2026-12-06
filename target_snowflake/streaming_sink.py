@@ -189,20 +189,21 @@ class SnowpipeStreamingSink(SQLSink[SnowflakeConnector]):
                 self.conform_name(self.schema_name, object_type="schema"),
             )
 
-        self.connector.invalidate_table_cache(self.full_table_name)
+        full_table_name = self.full_table_name
+        self.connector.invalidate_table_cache(full_table_name)
 
         try:
             self.connector.prepare_table(
-                full_table_name=self.full_table_name,
+                full_table_name=full_table_name,
                 schema=self.conform_schema(self.schema),
                 primary_keys=self.key_properties,
                 as_temp_table=False,
             )
         except Exception:
-            self.logger.exception("Error creating %s %s", self.full_table_name, self.conform_schema(self.schema))
+            self.logger.exception("Error preparing table %s", full_table_name)
             raise
 
-        self.connector.invalidate_table_cache(self.full_table_name)
+        self.connector.invalidate_table_cache(full_table_name)
 
         if self.config.get("load_method", "upsert") == "overwrite":
             # TRUNCATE is plain DDL through the same SQLAlchemy connection used
