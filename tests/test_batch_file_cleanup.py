@@ -48,3 +48,22 @@ def test_failed_arrow_load_keeps_source_file(tmp_path: Path) -> None:
         SnowflakeSink._process_arrow_batch_files(sink, [batch.as_uri()])  # noqa: SLF001
 
     assert batch.exists()
+
+
+def test_stage_cleanup_does_not_mask_load_error(tmp_path: Path) -> None:
+    """Keep the original failure if cleaning the stage also fails."""
+    batch = tmp_path / "batch.jsonl"
+    batch.write_text('{"id":1}\n')
+    sink = Mock(config={"clean_up_batch_files": True}, key_properties=[])
+    sink.connector.copy_from_stage.side_effect = RuntimeError("Copy failed")
+    sink.connector.remove_staged_files.side_effect = OSError("Stage cleanup failed")
+
+    with pytest.raises(RuntimeError, match="Copy failed"):
+        SnowflakeSink.insert_batch_files_via_internal_stage(
+            sink,
+            "table",
+            [batch.as_uri()],
+        )
+
+    assert batch.exists()
+    sink.logger.exception.assert_called_once()

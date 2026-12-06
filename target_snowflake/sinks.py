@@ -266,6 +266,7 @@ class SnowflakeSink(SQLSink[SnowflakeConnector]):
                 "_sdc_sequence": round(now.timestamp() * 1000),
                 "_sdc_sync_started_at": self.sync_started_at,
             }
+        loaded = False
         try:
             self.connector.put_batches_to_stage(sync_id=sync_id, files=files)
             if self.key_properties and self.config.get("load_method", "upsert") == "upsert":
@@ -290,9 +291,15 @@ class SnowflakeSink(SQLSink[SnowflakeConnector]):
                     column_defaults=column_defaults,
                 )
 
+            loaded = True
         finally:
             self.logger.debug("Cleaning up after batch processing")
-            self.connector.remove_staged_files(sync_id=sync_id)
+            try:
+                self.connector.remove_staged_files(sync_id=sync_id)
+            except Exception:
+                if loaded:
+                    raise
+                self.logger.exception("Could not clean up staged files after a load failure")
 
         self._clean_up_loaded_batch_files(files)
         return record_count
