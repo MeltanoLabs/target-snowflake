@@ -12,6 +12,7 @@ from functools import cached_property
 from pathlib import Path
 from shutil import rmtree
 from urllib.parse import urlparse
+from urllib.request import url2pathname
 from uuid import uuid4
 
 from singer_sdk.contrib.batch_encoder_jsonl import JSONLinesBatcher
@@ -308,8 +309,11 @@ class SnowflakeSink(SQLSink[SnowflakeConnector]):
         if self.config.get("clean_up_batch_files"):
             for file_url in files:
                 parsed = urlparse(file_url)
-                if parsed.scheme in ("", "file") and parsed.path:
-                    Path(parsed.path).unlink(missing_ok=True)
+                path = Path(file_url)
+                if parsed.scheme == "file" and parsed.netloc in ("", "localhost") and parsed.path:
+                    Path(url2pathname(parsed.path)).unlink(missing_ok=True)
+                elif file_url and (not parsed.scheme or path.is_absolute()):
+                    path.unlink(missing_ok=True)
 
     def _process_arrow_batch_files(self, files: t.Sequence[str]) -> int:
         """Convert an Arrow BATCH manifest to Parquet, then load it via the internal stage.
