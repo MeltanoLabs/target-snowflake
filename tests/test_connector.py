@@ -107,6 +107,34 @@ def test_to_sql_type_with_max_varchar_length(connector: SnowflakeConnector):
     assert sql_type.length == SnowflakeConnector.max_varchar_length
 
 
+@pytest.mark.parametrize("warm_cache", [False, True])
+def test_get_table_columns_filters_without_changing_cached_columns(
+    connector: SnowflakeConnector,
+    *,
+    warm_cache: bool,
+) -> None:
+    """Return a case-insensitive subset while retaining all reflected columns."""
+    table = "PUBLIC.ACCOUNTS"
+    inspector = mock.Mock()
+    inspector.get_columns.return_value = [
+        {"name": "id", "type": types.INTEGER()},
+        {"name": "name", "type": types.VARCHAR()},
+    ]
+    with mock.patch.object(
+        SnowflakeConnector,
+        "inspector",
+        new_callable=mock.PropertyMock,
+    ) as inspector_property:
+        inspector_property.return_value = inspector
+        if warm_cache:
+            connector.get_table_columns(table)
+
+        assert list(connector.get_table_columns(table, ["ID"])) == ["id"]
+        assert list(connector.get_table_columns(table)) == ["id", "name"]
+        assert connector.get_table_columns(table, ["missing"]) == {}
+        inspector.get_columns.assert_called_once_with("ACCOUNTS", "PUBLIC")
+
+
 def test_email_format(connector: SnowflakeConnector):
     sql_type = connector.to_sql_type({"type": "string", "format": "email"})
     assert isinstance(sql_type, types.VARCHAR)
@@ -324,31 +352,3 @@ def test_stage_load_fills_column_defaults(connectable_connector: SnowflakeConnec
     assert "coalesce($1:_sdc_sequence::DECIMAL, '1700000000000'::DECIMAL) as _sdc_sequence" in sql
     assert "$1:id::DECIMAL as id" in sql
     assert "$1:_sdc_deleted_at::TIMESTAMP_NTZ as _sdc_deleted_at" in sql
-
-
-@pytest.mark.parametrize("warm_cache", [False, True])
-def test_get_table_columns_filters_without_changing_cached_columns(
-    connector: SnowflakeConnector,
-    *,
-    warm_cache: bool,
-) -> None:
-    """Return a case-insensitive subset while retaining all reflected columns."""
-    table = "PUBLIC.ACCOUNTS"
-    inspector = mock.Mock()
-    inspector.get_columns.return_value = [
-        {"name": "id", "type": types.INTEGER()},
-        {"name": "name", "type": types.VARCHAR()},
-    ]
-    with mock.patch.object(
-        SnowflakeConnector,
-        "inspector",
-        new_callable=mock.PropertyMock,
-    ) as inspector_property:
-        inspector_property.return_value = inspector
-        if warm_cache:
-            connector.get_table_columns(table)
-
-        assert list(connector.get_table_columns(table, ["ID"])) == ["id"]
-        assert list(connector.get_table_columns(table)) == ["id", "name"]
-        assert connector.get_table_columns(table, ["missing"]) == {}
-        inspector.get_columns.assert_called_once_with("ACCOUNTS", "PUBLIC")
