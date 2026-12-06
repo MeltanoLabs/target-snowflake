@@ -311,7 +311,7 @@ class SnowflakeSink(SQLSink[SnowflakeConnector]):
         Returns:
             The number of rows loaded.
         """
-        output_dir = tempfile.mkdtemp(prefix=f"target-snowflake-arrow-{self.stream_name}-")
+        output_dir = tempfile.mkdtemp(prefix="target-snowflake-arrow-")
         try:
             parquet_files, json_columns = convert_arrow_manifest_to_parquet(
                 manifest=files,
