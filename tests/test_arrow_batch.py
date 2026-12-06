@@ -40,6 +40,10 @@ def test_resolve_manifest_path(file_uri: str, expected_path: str):
     assert resolve_manifest_path(file_uri) == expected_path
 
 
+@pytest.mark.skipif(
+    not hasattr(pa, "decimal32") or not hasattr(pa, "decimal64"),
+    reason="This PyArrow version does not provide 32-bit and 64-bit decimals",
+)
 def test_coerce_arrow_table_widens_decimal32_and_decimal64():
     table = pa.table(
         {
@@ -57,6 +61,7 @@ def test_coerce_arrow_table_widens_decimal32_and_decimal64():
     assert coerced.column("d32").to_pylist() == table.column("d32").cast(pa.decimal128(5, 2)).to_pylist()
 
 
+@pytest.mark.skipif(not hasattr(pa, "json_"), reason="This PyArrow version has no JSON type")
 def test_coerce_arrow_table_unwraps_json_extension_type():
     json_array = pa.array(['{"a": 1}', '{"b": 2}'], type=pa.json_(pa.string()))
     table = pa.table({"payload": json_array})
@@ -67,6 +72,7 @@ def test_coerce_arrow_table_unwraps_json_extension_type():
     assert coerced.column("payload").to_pylist() == ['{"a": 1}', '{"b": 2}']
 
 
+@pytest.mark.skipif(not hasattr(pa, "json_"), reason="This PyArrow version has no JSON type")
 def test_coerce_arrow_table_unwraps_json_fields_of_a_struct():
     document = pa.StructArray.from_arrays(
         [pa.array(["x", "y", "z"]), pa.array(['{"a": [1]}', None, None], type=pa.json_(pa.string()))],
@@ -142,6 +148,7 @@ def test_convert_arrow_manifest_to_parquet(tmp_path: Path):
     assert all((source_dir / f"file_{i}.arrow").exists() for i in range(2))
 
 
+@pytest.mark.skipif(not hasattr(pa, "json_"), reason="This PyArrow version has no JSON type")
 def test_convert_arrow_manifest_to_parquet_names_json_columns(tmp_path: Path):
     json_values = pa.array(['{"a": 1}'], type=pa.json_(pa.string()))
     table = pa.table(
