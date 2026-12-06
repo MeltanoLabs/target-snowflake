@@ -45,19 +45,6 @@ Built with the [Meltano Singer SDK](https://sdk.meltano.com).
 
 A full list of supported settings and capabilities is available by running: `target-snowflake --about`
 
-### Version cleanup and CDC
-
-`hard_delete` controls cleanup of superseded table versions. When a tap sends
-`ACTIVATE_VERSION`, the target deletes rows whose `_SDC_TABLE_VERSION` is older
-than the activated version if `hard_delete` is enabled. By default, the target
-marks those rows with `_SDC_DELETED_AT` instead.
-
-Enable this setting only when the tap's version messages represent a complete
-replacement of the older data. For a CDC stream, this option does not translate
-a per-row delete marker such as `_SDC_LSN_DELETED_AT` into a delete by primary
-key. A version activation can remove older rows even if the current CDC batch
-does not contain a delete marker for them.
-
 ### Initializing a Snowflake Account
 
 This target has an interactive feature that will help you get a Snowflake account initialized with everything needed to get started loading data.
@@ -107,6 +94,19 @@ target-snowflake --help
 # Test using the "Carbon Intensity" sample:
 tap-carbon-intensity | target-snowflake --config /path/to/target-snowflake-config.json
 ```
+
+### Version cleanup and CDC
+
+`hard_delete` controls cleanup of superseded table versions. When a tap sends
+`ACTIVATE_VERSION`, the target deletes rows whose `_SDC_TABLE_VERSION` is older
+than the activated version if `hard_delete` is enabled. By default, the target
+marks those rows with `_SDC_DELETED_AT` instead.
+
+Enable this setting only when the tap's version messages represent a complete
+replacement of the older data. For a CDC stream, this option does not translate
+a per-row delete marker such as `_SDC_LSN_DELETED_AT` into a delete by primary
+key. A version activation can remove older rows even if the current CDC batch
+does not contain a delete marker for them.
 
 ## Developer Resources
 
