@@ -15,6 +15,7 @@ from unittest.mock import MagicMock
 
 import pytest
 from singer_sdk.exceptions import ConfigValidationError
+from snowflake.sqlalchemy.snowdialect import SnowflakeDialect
 
 from target_snowflake.sinks import SnowflakeSink
 from target_snowflake.streaming_sink import MISSING_DEPENDENCY_MESSAGE, SnowpipeStreamingSink
@@ -251,3 +252,16 @@ def test_setup_preserves_explicit_hyphenated_schema(sink_class, monkeypatch):
 
     connector.prepare_schema.assert_called_once_with("REPORTING-OPS")
     assert connector.prepare_table.call_args.kwargs["full_table_name"] == "REPORTING-OPS"
+
+
+def test_file_format_uses_quoted_destination_namespace(monkeypatch):
+    target = TargetSnowflake(config={**BASE_CONFIG, "default_target_schema": "REPORTING-OPS"})
+    sink = SnowflakeSink(target, "orders", {"type": "object", "properties": {}}, [])
+    connector = MagicMock()
+    connector.formatter = SnowflakeDialect().identifier_preparer
+    monkeypatch.setattr(sink, "_connector", connector)
+
+    file_format = sink._get_file_format_name("JSON")  # noqa: SLF001
+
+    assert file_format.startswith('"TEST_DB"."REPORTING-OPS"."tf-')
+    connector.create_file_format.assert_called_once_with(file_format=file_format, file_type="JSON")

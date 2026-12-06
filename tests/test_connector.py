@@ -324,7 +324,7 @@ def test_stage_load_fills_column_defaults(connectable_connector: SnowflakeConnec
         "full_table_name": "DB.SCHEMA.TABLE",
         "schema": schema,
         "sync_id": "sync",
-        "file_format": "test_format",
+        "file_format": '"DB"."TEAM\'S REPORTS"."tf-orders"',
         "column_defaults": {"_sdc_sequence": 1700000000000},
     }
     if statement == "copy":
@@ -333,6 +333,8 @@ def test_stage_load_fills_column_defaults(connectable_connector: SnowflakeConnec
         sql, _ = connectable_connector._get_merge_from_stage_statement(**kwargs, key_properties=["id"])  # noqa: SLF001
 
     sql = str(sql)
+    file_format_literal = """'"DB"."TEAM''S REPORTS"."tf-orders"'"""
+    assert file_format_literal in sql
     assert "coalesce($1:_sdc_sequence::DECIMAL, '1700000000000'::DECIMAL) as _sdc_sequence" in sql
     assert "$1:id::DECIMAL as id" in sql
     assert "$1:_sdc_deleted_at::TIMESTAMP_NTZ as _sdc_deleted_at" in sql

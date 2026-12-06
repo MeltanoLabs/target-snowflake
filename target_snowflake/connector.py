@@ -543,11 +543,12 @@ class SnowflakeConnector(SQLConnector):
         )
         dedup_cols = ", ".join(list(formatted_key_properties))
         dedup = f"QUALIFY ROW_NUMBER() OVER (PARTITION BY {dedup_cols} ORDER BY SEQ8() DESC) = 1"
+        format_literal = file_format.replace("\\", "\\\\").replace("'", "''")
         return (
             text(
                 f"merge into {full_table_name} d using "  # noqa: ISC003, S608
                 + f"(select {json_casting_selects} from '@~/target-snowflake/{sync_id}'"  # noqa: S608
-                + f"(file_format => {file_format}) {dedup}) s "
+                + f"(file_format => '{format_literal}') {dedup}) s "
                 + f"on {join_expr} "
                 + f"when matched then update set {matched_clause} "
                 + f"when not matched then insert ({not_matched_insert_cols}) "
@@ -576,12 +577,13 @@ class SnowflakeConnector(SQLConnector):
             column_selections,
             "col_alias",
         )
+        format_literal = file_format.replace("\\", "\\\\").replace("'", "''")
         return (
             text(
                 f"copy into {full_table_name} {col_alias_selects} from "  # noqa: ISC003, S608
                 + f"(select {json_casting_selects} from "  # noqa: S608
                 + f"'@~/target-snowflake/{sync_id}')"
-                + f"file_format = (format_name='{file_format}')",
+                + f"file_format = (format_name='{format_literal}')",
             ),
             {},
         )
