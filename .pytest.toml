@@ -5,6 +5,7 @@ addopts = [
 ]
 filterwarnings = [
     "error",
+    "default::singer_sdk.helpers._compat.SingerSDKPythonEOLWarning",
 ]
 log_level = "INFO"
 minversion = "9"
