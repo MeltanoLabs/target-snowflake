@@ -275,6 +275,18 @@ def test_prepare_column_matches_existing_unquoted_column(
     adapt_column.assert_called_once()
 
 
+def test_schema_exists_matches_reflected_name_on_first_lookup(connector, monkeypatch):
+    """An exact name such as a quoted schema matches on a cold cache."""
+    inspector = mock.Mock()
+    inspector.get_schema_names.return_value = ["REPORTING-OPS"]
+    monkeypatch.setattr(connector, "_inspector", inspector)
+    monkeypatch.setattr(connector, "format_identifier", str.lower)
+
+    assert connector.schema_exists("REPORTING-OPS")
+    assert connector.schema_exists("REPORTING-OPS")
+    inspector.get_schema_names.assert_called_once()
+
+
 def test_invalidate_table_cache_drops_entry_and_resets_inspector(connector: SnowflakeConnector):
     connector.table_cache["db.schema.table"] = {"col": object()}
     connector._inspector = mock.Mock(spec=sqlalchemy.Inspector)  # noqa: SLF001
@@ -312,7 +324,7 @@ def test_stage_load_fills_column_defaults(connectable_connector: SnowflakeConnec
         "full_table_name": "DB.SCHEMA.TABLE",
         "schema": schema,
         "sync_id": "sync",
-        "file_format": "test_format",
+        "file_format": '"DB"."TEAM\'S REPORTS"."tf-orders"',
         "column_defaults": {"_sdc_sequence": 1700000000000},
     }
     if statement == "copy":
@@ -321,6 +333,8 @@ def test_stage_load_fills_column_defaults(connectable_connector: SnowflakeConnec
         sql, _ = connectable_connector._get_merge_from_stage_statement(**kwargs, key_properties=["id"])  # noqa: SLF001
 
     sql = str(sql)
+    file_format_literal = """'"DB"."TEAM''S REPORTS"."tf-orders"'"""
+    assert file_format_literal in sql
     assert "coalesce($1:_sdc_sequence::DECIMAL, '1700000000000'::DECIMAL) as _sdc_sequence" in sql
     assert "$1:id::DECIMAL as id" in sql
     assert "$1:_sdc_deleted_at::TIMESTAMP_NTZ as _sdc_deleted_at" in sql
