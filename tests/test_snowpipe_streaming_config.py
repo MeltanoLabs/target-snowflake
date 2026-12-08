@@ -224,6 +224,22 @@ def test_create_sink_keeps_streaming_for_append_only_with_key_properties():
     assert type(sink) is SnowpipeStreamingSink
 
 
+@pytest.mark.parametrize("sink_class", [SnowflakeSink, SnowpipeStreamingSink])
+def test_setup_preserves_schema_conformance_error(sink_class, monkeypatch):
+    target = TargetSnowflake(config=BASE_CONFIG)
+    sink = sink_class(target, "orders", {"type": "object", "properties": {}}, [])
+    monkeypatch.setattr(sink, "_connector", MagicMock())
+    original = ValueError("original schema error")
+    conform = MagicMock(side_effect=[original, RuntimeError("second conformance failed")])
+    monkeypatch.setattr(sink, "conform_schema", conform)
+
+    with pytest.raises(ValueError, match="original schema error") as error:
+        sink.setup()
+
+    assert error.value is original
+    conform.assert_called_once()
+
+
 def test_create_sink_defaults_to_file_staging_when_not_streaming():
     target = TargetSnowflake(config={**BASE_CONFIG, "load_method": "upsert"})
 
