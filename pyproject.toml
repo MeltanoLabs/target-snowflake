@@ -31,7 +31,7 @@ dependencies = [
     "cryptography>=40",
     "pyarrow>=17",
     "pyhumps~=3.8.0",
-    "singer-sdk[sql]==0.55.0b4",
+    "singer-sdk[sql]==0.55.0b8",
     "snowflake-connector-python[secure-local-storage]~=4.0 ; python_version < '3.11'",
     "snowflake-connector-python[secure-local-storage]>=4.8.1,<5 ; python_version >= '3.11'",
     "snowflake-sqlalchemy==1.11.1",
