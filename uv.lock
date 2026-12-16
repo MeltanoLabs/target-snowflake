@@ -1712,16 +1712,16 @@ wheels = [
 
 [[package]]
 name = "snowpipe-streaming"
-version = "1.9.4"
+version = "1.10.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "msgspec" },
 ]
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/08/6d/7ca194e25dc4213393be4251e4ec16a69445397e0b0c5080a027a4969270/snowpipe_streaming-1.9.4-cp39-abi3-macosx_11_0_arm64.whl", hash = "sha256:5aa0df067fedc579107c054cb96875f56a51d1ed372edf125cef9154a34a5e0a", size = 9983651, upload-time = "2026-11-17T21:28:37.203Z" },
-    { url = "https://files.pythonhosted.org/packages/ab/c5/d7090bf2f98b855b731f41b8ecdf81396b6159b220c9786d7de95b2db716/snowpipe_streaming-1.9.4-cp39-abi3-manylinux_2_24_x86_64.whl", hash = "sha256:94f0c6f5aba8e5a632891f8c2b695c3aea18c4b89efe5b5b478054d042cd0ddf", size = 11572724, upload-time = "2026-11-17T21:28:39.613Z" },
-    { url = "https://files.pythonhosted.org/packages/13/93/1a6ae2752a3e157382ee1cee29b36fb247c5efaca36ac0fc2525ce106fd5/snowpipe_streaming-1.9.4-cp39-abi3-manylinux_2_26_aarch64.whl", hash = "sha256:cea7b23d387518d03d2f833ea21d0823244f825f559fe0061b0a455534471a30", size = 11437564, upload-time = "2026-11-17T21:28:41.631Z" },
-    { url = "https://files.pythonhosted.org/packages/e6/ef/b35d6c9bbf45623ef52e74523ee6b0b8edf42583c1acd296f2a7ef2363b6/snowpipe_streaming-1.9.4-cp39-abi3-win_amd64.whl", hash = "sha256:3624439a11d02c361dba014b641fbd60dd63f93d9849e758991912f14bbd66cf", size = 9210183, upload-time = "2026-11-17T21:28:43.549Z" },
+    { url = "https://files.pythonhosted.org/packages/76/15/25857c8075988e86a1be453cd5d2416bf6e9bbe7b79e87a929a4b130d866/snowpipe_streaming-1.10.0-cp39-abi3-macosx_11_0_arm64.whl", hash = "sha256:befe8f2639c4fbc79ef3e89dbdf1eb865c87b7c57e7fe9c5f9ea12bdb17a834e", size = 9165254, upload-time = "2026-12-07T18:53:22.781Z" },
+    { url = "https://files.pythonhosted.org/packages/9f/5f/a5b0fd1944eb946393baa79ca9cf674a93daab0ad0a2ea01d6281714b258/snowpipe_streaming-1.10.0-cp39-abi3-manylinux_2_24_x86_64.whl", hash = "sha256:1d04dfde96ddbb4363f21e02ce56f731276957fae9436141693c9c537d34d5eb", size = 10686238, upload-time = "2026-12-07T18:53:24.676Z" },
+    { url = "https://files.pythonhosted.org/packages/e9/90/b326c49b089db8db96e06b2fe5d9a142587d974fbfe408e686f08c0415a8/snowpipe_streaming-1.10.0-cp39-abi3-manylinux_2_26_aarch64.whl", hash = "sha256:2b92ef69853f599cddc5964b233ff06abcab3e8f3a1241788417b3591aef5944", size = 10490942, upload-time = "2026-12-07T18:53:26.94Z" },
+    { url = "https://files.pythonhosted.org/packages/16/5b/bb1b02e58e9e2c4c99009cf1089c29a59c6d0221a85135235faa8bd89ec5/snowpipe_streaming-1.10.0-cp39-abi3-win_amd64.whl", hash = "sha256:e71c4a068ac465a3f81e843133ea1f4d2afef7f1d5f0ad5e2b834b97049f6d29", size = 8600396, upload-time = "2026-12-07T18:53:28.991Z" },
 ]
 
 [[package]]
