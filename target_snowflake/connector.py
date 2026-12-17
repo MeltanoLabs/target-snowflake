@@ -148,23 +148,24 @@ class SnowflakeConnector(SQLConnector):
         Returns:
             An ordered list of column objects.
         """
-        if full_table_name in self.table_cache:
-            return self.table_cache[full_table_name]
-        _, schema_name, table_name = self.parse_full_table_name(full_table_name)
-        inspector = self.inspector
-        columns = inspector.get_columns(table_name, schema_name)
+        if full_table_name not in self.table_cache:
+            _, schema_name, table_name = self.parse_full_table_name(full_table_name)
+            columns = self.inspector.get_columns(table_name, schema_name)
+            self.table_cache[full_table_name] = {
+                column["name"]: sqlalchemy.Column(
+                    column["name"],
+                    self._convert_type(column["type"]),
+                    nullable=column.get("nullable", False),
+                )
+                for column in columns
+            }
 
-        parsed_columns = {
-            col_meta["name"]: sqlalchemy.Column(
-                col_meta["name"],
-                self._convert_type(col_meta["type"]),
-                nullable=col_meta.get("nullable", False),
-            )
-            for col_meta in columns
-            if not column_names or col_meta["name"].casefold() in {col.casefold() for col in column_names}
-        }
-        self.table_cache[full_table_name] = parsed_columns
-        return parsed_columns
+        parsed_columns = self.table_cache[full_table_name]
+        if not column_names:
+            return parsed_columns
+
+        requested_columns = {name.casefold() for name in column_names}
+        return {name: column for name, column in parsed_columns.items() if name.casefold() in requested_columns}
 
     @staticmethod
     def _convert_type(sql_type):  # noqa: ANN205, ANN001
