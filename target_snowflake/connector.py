@@ -830,15 +830,10 @@ class SnowflakeConnector(SQLConnector):
         try:
             super()._adapt_column_type(full_table_name, column_name, sql_type)
         except Exception:
-            current_type: sqlalchemy.types.TypeEngine = self._get_column_type(
-                full_table_name,
-                column_name,
-            )
             self.logger.exception(
-                "Error adapting column type for '%s.%s', '%s' to '%s' (new sql type)",
+                "Error adapting column type for '%s.%s' to '%s'",
                 full_table_name,
                 column_name,
-                current_type,
                 sql_type,
             )
             raise
