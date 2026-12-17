@@ -4,14 +4,15 @@
 
 from __future__ import annotations
 
-import os
 import sys
 import tempfile
 import typing as t
 from datetime import datetime, timezone
 from functools import cached_property
+from pathlib import Path
 from shutil import rmtree
 from urllib.parse import urlparse
+from urllib.request import url2pathname
 from uuid import uuid4
 
 from singer_sdk.contrib.batch_encoder_jsonl import JSONLinesBatcher
@@ -266,6 +267,7 @@ class SnowflakeSink(SQLSink[SnowflakeConnector]):
                 "_sdc_sequence": round(now.timestamp() * 1000),
                 "_sdc_sync_started_at": self.sync_started_at,
             }
+        loaded = False
         try:
             self.connector.put_batches_to_stage(sync_id=sync_id, files=files)
             if self.key_properties and self.config.get("load_method", "upsert") == "upsert":
@@ -290,17 +292,28 @@ class SnowflakeSink(SQLSink[SnowflakeConnector]):
                     column_defaults=column_defaults,
                 )
 
+            loaded = True
         finally:
             self.logger.debug("Cleaning up after batch processing")
-            self.connector.remove_staged_files(sync_id=sync_id)
-            # clean up local files
-            if self.config.get("clean_up_batch_files"):
-                for file_url in files:
-                    file_path = urlparse(file_url).path
-                    if os.path.exists(file_path):  # noqa: PTH110
-                        os.remove(file_path)  # noqa: PTH107
+            try:
+                self.connector.remove_staged_files(sync_id=sync_id)
+            except Exception:
+                if loaded:
+                    raise
+                self.logger.exception("Could not clean up staged files after a load failure")
 
+        self._clean_up_loaded_batch_files(files)
         return record_count
+
+    def _clean_up_loaded_batch_files(self, files: t.Sequence[str]) -> None:
+        if self.config.get("clean_up_batch_files"):
+            for file_url in files:
+                parsed = urlparse(file_url)
+                path = Path(file_url)
+                if parsed.scheme == "file" and parsed.netloc in ("", "localhost") and parsed.path:
+                    Path(url2pathname(parsed.path)).unlink(missing_ok=True)
+                elif file_url and (not parsed.scheme or path.is_absolute()):
+                    path.unlink(missing_ok=True)
 
     def _process_arrow_batch_files(self, files: t.Sequence[str]) -> int:
         """Convert an Arrow BATCH manifest to Parquet, then load it via the internal stage.
@@ -316,9 +329,8 @@ class SnowflakeSink(SQLSink[SnowflakeConnector]):
             parquet_files, json_columns = convert_arrow_manifest_to_parquet(
                 manifest=files,
                 output_dir=output_dir,
-                clean_up_source_files=bool(self.config.get("clean_up_batch_files")),
             )
-            return self.insert_batch_files_via_internal_stage(
+            record_count = self.insert_batch_files_via_internal_stage(
                 full_table_name=self.full_table_name,
                 files=parquet_files,
                 file_type="PARQUET",
@@ -329,6 +341,9 @@ class SnowflakeSink(SQLSink[SnowflakeConnector]):
             # any external manifest contract), so they're always cleaned up
             # regardless of `clean_up_batch_files`.
             rmtree(output_dir, ignore_errors=True)
+
+        self._clean_up_loaded_batch_files(files)
+        return record_count
 
     @override
     def process_batch_files(
