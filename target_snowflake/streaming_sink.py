@@ -8,7 +8,6 @@ import logging
 import os
 import sys
 import threading
-import time
 import typing as t
 from functools import cached_property
 from uuid import uuid4
@@ -255,16 +254,20 @@ class SnowpipeStreamingSink(SQLSink[SnowflakeConnector]):
         assert self._channel is not None  # noqa: S101 -- set in setup(), which always runs first
         self._rows_appended += 1
         while True:
+            with self._acknowledgements:
+                if self._append_error is not None:
+                    raise self._append_error
             try:
                 self._channel.append_row(conformed_record, append_token=self._rows_appended)
-            except StreamingIngestError as e:  # noqa: PERF203 -- the loop only repeats after an error
+            except StreamingIngestError as e:
                 # The SDK rejects an append while the inflight buffer of the channel is full, for
                 # example while Snowflake throttles the channel. It keeps uploading the buffered
                 # rows in the background, so wait for space and append the same row again.
                 if e.error_code is not StreamingIngestErrorCode.RECEIVER_SATURATED:
                     raise
                 self.logger.info("%s Retrying the append in 1 second.", e)
-                time.sleep(1)
+                with self._acknowledgements:
+                    self._acknowledgements.wait_for(lambda: self._append_error is not None, timeout=1)
             else:
                 return
 
