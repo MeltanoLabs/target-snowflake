@@ -45,6 +45,24 @@ Built with the [Meltano Singer SDK](https://sdk.meltano.com).
 
 A full list of supported settings and capabilities is available by running: `target-snowflake --about`
 
+### Route hyphenated stream names to a specific schema
+
+The target normally follows the Singer convention of interpreting a stream such as
+`cost-type` as schema `COST` and table `TYPE`. The `schema` setting selects
+the initial Snowflake session schema. Use `default_target_schema` to override
+the schema inferred from the stream name.
+
+If the hyphen is part of the table name, set `use_raw_stream_names` as well.
+This uses the whole stream name and converts the hyphen to an underscore. For
+example, these target settings route `cost-type` to `REPORTING.COST_TYPE`:
+
+```yaml
+default_target_schema: reporting
+use_raw_stream_names: true
+```
+
+Changing these settings on an existing sync can change its destination tables.
+
 ### Initializing a Snowflake Account
 
 This target has an interactive feature that will help you get a Snowflake account initialized with everything needed to get started loading data.
