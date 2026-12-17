@@ -174,3 +174,21 @@ def test_convert_arrow_manifest_to_parquet_cleans_up_source_files(tmp_path: Path
     )
 
     assert not source_path.exists()
+
+
+@pytest.mark.parametrize("use_uri", [True, False])
+def test_convert_arrow_manifest_with_reserved_path_characters(
+    tmp_path: Path,
+    *,
+    use_uri: bool,
+) -> None:
+    source_path = tmp_path / "batch #100% complete.arrow"
+    write_ipc_file(pa.table({"id": [1]}), source_path)
+    entry = source_path.as_uri() if use_uri else str(source_path)
+
+    converted, _ = convert_arrow_manifest_to_parquet(
+        [entry],
+        output_dir=str(tmp_path / "converted"),
+    )
+
+    assert pq.read_table(resolve_manifest_path(converted[0])).to_pylist() == [{"id": 1}]
