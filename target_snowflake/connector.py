@@ -8,7 +8,7 @@ import re
 import sys
 import urllib.parse
 from contextlib import contextmanager
-from enum import Enum
+from enum import Enum, StrEnum
 from functools import cached_property
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -68,7 +68,7 @@ class SnowflakeAuthMethod(Enum):
     OAUTH = 4
 
 
-class SnowflakeTimestampType(str, Enum):
+class SnowflakeTimestampType(StrEnum):
     """Supported Snowflake timestamp types."""
 
     TIMESTAMP_TZ = "TIMESTAMP_TZ"

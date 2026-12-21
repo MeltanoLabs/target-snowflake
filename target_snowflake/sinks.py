@@ -8,7 +8,7 @@ import os
 import sys
 import tempfile
 import typing as t
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from functools import cached_property
 from shutil import rmtree
 from urllib.parse import urlparse
@@ -260,7 +260,7 @@ class SnowflakeSink(SQLSink[SnowflakeConnector]):
         # value. The tap built the batch, so _sdc_batched_at comes only from the file.
         column_defaults = {}
         if self.include_sdc_metadata_properties:
-            now = datetime.now(timezone.utc)
+            now = datetime.now(UTC)
             column_defaults = {
                 "_sdc_received_at": now.isoformat(),
                 "_sdc_sequence": round(now.timestamp() * 1000),

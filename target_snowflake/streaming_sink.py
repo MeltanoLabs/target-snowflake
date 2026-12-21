@@ -257,7 +257,7 @@ class SnowpipeStreamingSink(SQLSink[SnowflakeConnector]):
         while True:
             try:
                 self._channel.append_row(conformed_record, append_token=self._rows_appended)
-            except StreamingIngestError as e:  # noqa: PERF203 -- the loop only repeats after an error
+            except StreamingIngestError as e:
                 # The SDK rejects an append while the inflight buffer of the channel is full, for
                 # example while Snowflake throttles the channel. It keeps uploading the buffered
                 # rows in the background, so wait for space and append the same row again.
