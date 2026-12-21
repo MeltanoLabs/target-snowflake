@@ -11,7 +11,7 @@ dynamic = ["version"]
 description = "Singer target for Snowflake, built with the Meltano SDK for Singer Targets."
 authors = [{ name = "Ken Payne" }]
 maintainers = [ { name = "Meltano Team and Community", email = "hello@meltano.com" } ]
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 readme = "README.md"
 license = "Apache-2.0"
 license-files = ["LICENSE"]
@@ -21,7 +21,6 @@ keywords = [
 ]
 classifiers = [
     "Programming Language :: Python :: 3 :: Only",
-    "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
