@@ -14,6 +14,7 @@ on:
     branches: [main]
     paths:
     - .github/workflows/test.yml
+    - .pytest.toml
     - target_snowflake/**
     - tests/**
     - uv.lock
@@ -29,6 +30,7 @@ concurrency:
 
 env:
   FORCE_COLOR: 1
+  FORK_PR: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.fork }}
 
 jobs:
   pytest:
@@ -62,7 +64,10 @@ jobs:
         TARGET_SNOWFLAKE_SCHEMA: ${{secrets.TARGET_SNOWFLAKE_SCHEMA}}
         PYTHON_VERSION: ${{ matrix.python-version }}
       run: |
-        uvx --with tox-uv tox -e $PYTHON_VERSION
+        if [ "$FORK_PR" = true ]; then
+          set -- tests --ignore=tests/test_target_snowflake.py
+        fi
+        uvx --with tox-uv tox -e $PYTHON_VERSION -- "$@"
     - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       with:
         name: snowflake-logs-py${{ matrix.python-version }}-${{ matrix.os }}
@@ -79,6 +84,7 @@ jobs:
       with:
         version: ">=0.11"
     - name: Test Snowpipe Streaming with pytest
+      if: env.FORK_PR != 'true'
       env:
         SINGER_SDK_LOG_CONFIG: ./target_snowflake_logging.yaml
         TARGET_SNOWFLAKE_USER: ${{secrets.TARGET_SNOWFLAKE_USER}}

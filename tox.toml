@@ -10,8 +10,6 @@ env_list = [
 [env_run_base]
 runner = "uv-venv-runner"
 base_python_file = [ ".python-version" ]
-
-[env.test]
 description = "run tests on Python {py_dot_ver}"
 deps = [
   "coverage>=7.2.7",
@@ -44,4 +42,3 @@ labels = [ "check" ]
 description = "run Snowpipe Streaming integration tests (requires the 'snowpipe' extra)"
 extras = [ "snowpipe" ]
 commands = [ [ "pytest", "tests/test_snowpipe_streaming.py", { replace = "posargs", default = [], extend = true } ] ]
-base = [ "test" ]
