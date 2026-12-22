@@ -196,6 +196,31 @@ def test_format_identifier(
 
 
 @pytest.mark.parametrize(
+    ("identifier", "expected"),
+    [
+        ("HTTPStatus", "http_status"),
+        ("getURLValue", "get_url_value"),
+        ("TEST_streamName", "test_stream_name"),
+        ("EMAILADDRESS", "emailaddress"),
+        ("emailAddress", "email_address"),
+    ],
+)
+@pytest.mark.usefixtures("mock_engine_connect")
+def test_format_identifier_splits_acronyms(
+    connectable_connector: SnowflakeConnector,
+    identifier: str,
+    expected: str,
+):
+    connectable_connector.config.update(
+        {  # type: ignore[attr-defined]  # ty: ignore[unresolved-attribute]
+            "normalise_casing": True,
+            "normalise_casing_split_acronyms": True,
+        }
+    )
+    assert connectable_connector.format_identifier(identifier) == expected
+
+
+@pytest.mark.parametrize(
     "column_name",
     [
         pytest.param("Order Total [USD]", id="spaces_brackets_mixed_case"),
