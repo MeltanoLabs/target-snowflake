@@ -471,7 +471,7 @@ requires-dist = [
     { name = "cryptography", specifier = ">=40" },
     { name = "pyarrow", specifier = ">=17" },
     { name = "pyhumps", specifier = "~=3.8.0" },
-    { name = "singer-sdk", extras = ["sql"], specifier = "==0.55.0b9" },
+    { name = "singer-sdk", extras = ["sql"], specifier = "==0.55.0" },
     { name = "snowflake-connector-python", specifier = "~=5.1" },
     { name = "snowflake-sqlalchemy", specifier = "==2.1.0" },
     { name = "snowpipe-streaming", marker = "extra == 'snowpipe'", specifier = ">=1.8.0,<2" },
@@ -996,7 +996,7 @@ wheels = [
 
 [[package]]
 name = "singer-sdk"
-version = "0.55.0b9"
+version = "0.55.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "click" },
@@ -1019,9 +1019,9 @@ dependencies = [
     { name = "universal-pathlib" },
     { name = "urllib3" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/08/0e/3ff890d166bec0a5cab5aac92ebe233a95a9510401a055e53cd8f0a41652/singer_sdk-0.55.0b9.tar.gz", hash = "sha256:a70e8056cd291a2d9dc85d18b1709a4d3f36db6f6927c13242d8af131f32af9d", size = 1443533, upload-time = "2026-12-21T21:09:25.443Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/4c/04/ef541615766833ba5eba4058618f7429e5c8374469a4b10370e8fea03339/singer_sdk-0.55.0.tar.gz", hash = "sha256:519e198bb4f6c2301347bdbacb4c65a7ced11051ccdbb697265555741d123b84", size = 1443009, upload-time = "2026-12-24T12:54:24.379Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/12/fe/da1a8058653a4499b29ec3b040e5feb63bb4df1a30cf4cd3cc4bc456b198/singer_sdk-0.55.0b9-py3-none-any.whl", hash = "sha256:15fc706f3725b76d1359752b049f4bd517a0f68ba7c87496a8c2a221eb249863", size = 241097, upload-time = "2026-12-21T21:09:23.51Z" },
+    { url = "https://files.pythonhosted.org/packages/cf/42/afb05e19516cf288853c2acdb5db41bb52772d88576a9a9d47ef3d3aeaff/singer_sdk-0.55.0-py3-none-any.whl", hash = "sha256:6a1c31253bfa08c98742ee3fe73322c97165b62f7767b35a2f130bd784ac148d", size = 240618, upload-time = "2026-12-24T12:54:22.921Z" },
 ]
 
 [package.optional-dependencies]
