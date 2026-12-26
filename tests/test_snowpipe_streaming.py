@@ -153,7 +153,7 @@ class AckOnFlushChannel:
         self._on_success = handler
 
     def set_error_handler(self, handler: Callable[[Any], None]) -> None:
-        self._on_error = handler
+        self.on_error = handler
 
     def append_row(self, row: dict, **_: object) -> None:
         self.appended.append(row)
@@ -204,7 +204,7 @@ class FailOnFlushChannel(AckOnFlushChannel):
             400,
             "Bad Request",
         )
-        self._on_error(streaming.ErrorDetail(append_tokens=(1,), error=error, request_id="", retry_count=0))
+        self.on_error(streaming.ErrorDetail(append_tokens=(1,), error=error, request_id="", retry_count=0))
 
 
 def test_drain_fails_when_an_append_fails(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -298,7 +298,33 @@ class SaturatedOnceChannel(AckOnFlushChannel):
 def test_append_waits_while_the_channel_is_saturated(monkeypatch: pytest.MonkeyPatch) -> None:
     channel = SaturatedOnceChannel()
     sink = open_sink(monkeypatch, channel)
-    monkeypatch.setattr("time.sleep", lambda _: None)
     sink.process_record({"id": 1}, {})
 
     assert channel.appended == [{"id": 1}]
+
+
+def test_saturated_append_raises_background_error(monkeypatch: pytest.MonkeyPatch) -> None:
+    channel = SaturatedOnceChannel()
+    sink = open_sink(monkeypatch, channel)
+    append_row = channel.append_row
+    error = streaming.StreamingIngestError(
+        streaming.StreamingIngestErrorCode.SF_API_USER_ERROR,
+        "Rows rejected",
+        400,
+        "Bad Request",
+    )
+
+    def append_with_background_failure(row: dict, **kwargs: object) -> None:
+        try:
+            append_row(row, **kwargs)
+        except streaming.StreamingIngestError:
+            channel.on_error(streaming.ErrorDetail(append_tokens=(1,), error=error, request_id="", retry_count=0))
+            raise
+
+    monkeypatch.setattr(channel, "append_row", append_with_background_failure)
+
+    with pytest.raises(streaming.StreamingIngestError, match="Rows rejected") as exc_info:
+        sink.process_record({"id": 2}, {})
+
+    assert exc_info.value is error
+    assert channel.appended == []
