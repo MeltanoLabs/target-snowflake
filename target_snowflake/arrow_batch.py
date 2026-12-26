@@ -15,6 +15,7 @@ import os
 import typing as t
 from pathlib import Path
 from urllib.parse import urlparse
+from urllib.request import url2pathname
 from uuid import uuid4
 
 import pyarrow as pa
@@ -51,7 +52,10 @@ def resolve_manifest_path(file_uri: str) -> str:
     Returns:
         The local filesystem path.
     """
-    return urlparse(file_uri).path or file_uri
+    parsed = urlparse(file_uri)
+    if parsed.scheme == "file" and parsed.path:
+        return url2pathname(parsed.path)
+    return file_uri
 
 
 def coerce_arrow_table(table: pa.Table) -> pa.Table:
