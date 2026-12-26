@@ -324,3 +324,17 @@ def test_stage_load_fills_column_defaults(connectable_connector: SnowflakeConnec
     assert "coalesce($1:_sdc_sequence::DECIMAL, '1700000000000'::DECIMAL) as _sdc_sequence" in sql
     assert "$1:id::DECIMAL as id" in sql
     assert "$1:_sdc_deleted_at::TIMESTAMP_NTZ as _sdc_deleted_at" in sql
+
+
+def test_adapt_column_type_preserves_original_error(connector: SnowflakeConnector):
+    """Reporting a failed type change must not issue another reflection request."""
+    original = RuntimeError("ALTER COLUMN failed")
+    with (
+        mock.patch("target_snowflake.connector.SQLConnector._adapt_column_type", side_effect=original),
+        mock.patch.object(connector, "_get_column_type", side_effect=RuntimeError("reflection failed")) as reflect,
+        pytest.raises(RuntimeError, match="ALTER COLUMN failed") as error,
+    ):
+        connector._adapt_column_type("db.schema.table", "amount", types.String())  # noqa: SLF001
+
+    assert error.value is original
+    reflect.assert_not_called()
