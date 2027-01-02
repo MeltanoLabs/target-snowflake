@@ -95,10 +95,7 @@ class SnowflakeSink(SQLSink[SnowflakeConnector]):
         Table entities in the target database.
         """
         if self.schema_name:
-            # Needed to conform schema name
-            self.connector.prepare_schema(
-                self.conform_name(self.schema_name, object_type="schema"),
-            )
+            self.connector.prepare_schema(self.schema_name)
 
         self.connector.invalidate_table_cache(self.full_table_name)
 
@@ -139,7 +136,9 @@ class SnowflakeSink(SQLSink[SnowflakeConnector]):
             # file format isolated while still creating/dropping it only once per
             # sink (not per batch) -- and only for file types actually used
             # during this sync, since a stream's batches are all of one encoding.
-            file_format = f'{self.database_name}.{self.schema_name}."tf-{self.stream_name}-{uuid4()}"'
+            quote = self.connector.formatter.quote_identifier
+            namespace = (self.database_name, self.schema_name) if self.schema_name else ()
+            file_format = ".".join(quote(part) for part in (*namespace, f"tf-{self.stream_name}-{uuid4()}") if part)
             self.connector.create_file_format(file_format=file_format, file_type=file_type)
             self._file_formats[file_type] = file_format
 
